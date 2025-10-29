@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>数学-比较类词汇开心消消乐</title>
+  <style>
+    :root{ --gap: 12px; --cell: 130px; --f: 26px; }
+    *{ box-sizing: border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family: ui-sans-serif, -apple-system, Segoe UI, Roboto, PingFang SC, "Noto Sans CJK", "Helvetica Neue", Arial;
+      color:#0f172a;
+      background:
+        radial-gradient(1200px 800px at 20% -20%, #cfe7ff 0%, transparent 60%),
+        radial-gradient(1000px 800px at 120% 110%, #a6d0ff 0%, transparent 60%),
+        linear-gradient(180deg, #b4ddff, #e6f3ff);
+      -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+    }
+    .wrap{ max-width:900px; margin:16px auto; padding:12px; }
+    header{
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
+      background:#fff; border:3px solid #bcdcff; border-radius:18px; padding:10px 14px; box-shadow:0 8px 0 #9dc5ff;
+    }
+    h1{ margin:0; font-size:20px; }
+    .subtitle{ font-size:12px; color:#577; }
+    .stats{ display:flex; gap:12px; font-size:13px; }
+    .stats strong{ font-weight:800; }
+    .btn{
+      background:linear-gradient(180deg,#60a5fa,#3b82f6); color:#fff; border:0;
+      padding:8px 12px; border-radius:12px; font-weight:800; cursor:pointer;
+      box-shadow: 0 4px 0 #2e6dd6; font-size:13px;
+    }
+    main{ margin-top:14px; display:grid; grid-template-columns: 1fr 280px; gap:14px; }
+    .board{
+      background:#fff; border:3px solid #bcdcff; border-radius:18px; padding:12px; box-shadow:0 10px 0 #9dc5ff;
+    }
+    .grid{ display:grid; gap:var(--gap); grid-template-columns: repeat(4, var(--cell)); grid-auto-rows: var(--cell); justify-content:center; }
+    .slot{ width:var(--cell); height:var(--cell); }
+    .card{ position:relative; perspective:1000px; width:100%; height:100%; }
+    .card > button{ all:unset; cursor:pointer; position:absolute; inset:0; }
+    .inner{ position:absolute; inset:0; transform-style:preserve-3d; transition:transform .34s ease; }
+    .face{ position:absolute; inset:0; border-radius:16px; display:grid; place-items:center; padding:8px; backface-visibility:hidden; text-align:center; }
+    .front{
+      background:
+        radial-gradient(20px 12px at 20% 25%, #ffffff 0%, transparent 60%),
+        radial-gradient(18px 10px at 70% 30%, #ffffff 0%, transparent 60%),
+        radial-gradient(16px 10px at 50% 70%, #ffffff 0%, transparent 60%),
+        linear-gradient(180deg, #e9f3ff 0%, #d2e9ff 100%);
+      border:3px solid #bcdcff; box-shadow:0 6px 0 #9ec4ff;
+    }
+    .back{ background:#d9ecff; border:3px solid #9fc7ff; transform:rotateY(180deg); box-shadow: inset 0 0 0 2px rgba(255,255,255,.55); }
+    .word{ font-weight:900; font-size:var(--f); line-height:1.12; letter-spacing:.2px; overflow:hidden; word-break:keep-all; }
+    .flipped .inner{ transform: rotateY(180deg); }
+    .matched .back{ outline:3px solid #10b981; }
+    .wrong{ animation:shake .24s ease; }
+    @keyframes shake{ 0%{transform:translateX(0)} 25%{transform:translateX(-4px)} 50%{transform:translateX(4px)} 75%{transform:translateX(-2px)} 100%{transform:translateX(0)} }
+
+    aside{ background:#fff; border:3px solid #bcdcff; border-radius:18px; padding:12px; box-shadow:0 10px 0 #9dc5ff; }
+    .list{ display:grid; gap:6px; }
+    .pill{ display:flex; justify-content:space-between; gap:8px; background:#eef6ff; border:2px solid #cfe5ff; padding:8px 10px; border-radius:12px; font-size:12px; color:#1f2f46 }
+
+    .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; padding:14px}
+    .modal.show{display:flex}
+    .dialog{background:white; border-radius:20px; padding:22px; width:min(520px,94vw); text-align:center; border:3px solid #bcdcff}
+    .big{font-size:28px; font-weight:900}
+    .meta{font-size:14px; margin-top:6px}
+
+    /* —— 移动端：词汇区移到下面，棋盘独占整行，并放大卡片 —— */
+    @media (max-width: 820px){
+      .wrap{ max-width: 100%; padding: 10px; }
+      main{ grid-template-columns: 1fr; gap: 12px; }
+      .board{ padding: 10px; }
+      .grid{ grid-template-columns: repeat(4, var(--cell)); }
+      /* --cell 由 JS 根据屏宽计算，这里只保证布局 */
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>数学-比较类词汇开心消消乐</h1>
+        <div class="subtitle">more / fewer / the same as / greater than / less than / equal to / not equal to / compare</div>
+      </div>
+      <div class="stats">
+        <div>步数：<strong id="moves">0</strong></div>
+        <div>已配对：<strong id="pairs">0/8</strong></div>
+        <div>用时：<strong id="time">00:00</strong></div>
+        <button id="restart" class="btn">重新开始</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="board">
+        <div id="grid" class="grid" aria-label="Cards Grid"></div>
+      </section>
+
+      <!-- 词汇区域：桌面在右侧；移动端自动跑到下面 -->
+      <aside>
+        <div style="font-weight:800; margin-bottom:6px">本局词汇</div>
+        <div id="vlist" class="list"></div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="modal" class="modal" role="dialog" aria-modal="true">
+    <div class="dialog">
+      <div class="big">🎉 太棒啦！恭喜通关</div>
+      <div class="meta">步数：<span id="m_moves">0</span>　用时：<span id="m_time">00:00</span></div>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:14px">
+        <button id="again" class="btn">再来一局</button>
+        <button id="close" class="btn" style="background:#e5e7eb; box-shadow:none; color:#111">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BANK = [
+  { id:"more", zh:"多/更多", en:"more" },
+  { id:"fewer", zh:"少/更少", en:"fewer" },
+  { id:"same-as", zh:"一样多", en:"the same as" },
+  { id:">", zh:"大于（符号 >）", en:"greater than" },
+  { id:"<", zh:"小于（符号 <）", en:"less than" },
+  { id:"=", zh:"等于（符号 =）", en:"equal to" },
+  { id:"≠", zh:"不等于（符号 ≠）", en:"not equal to" },
+  { id:"compare", zh:"比较" }
+];
+    const TOTAL_PAIRS = 8;
+
+    const state = { deck:[], first:null, second:null, lock:false, moves:0, matchedPairs:0, startAt:0, timerId:0 };
+    const $grid = document.getElementById('grid');
+    const $vlist = document.getElementById('vlist');
+    const $moves = document.getElementById('moves');
+    const $pairs = document.getElementById('pairs');
+    const $time = document.getElementById('time');
+
+    document.getElementById('restart').addEventListener('click', restart);
+    document.getElementById('again').addEventListener('click', ()=>{ hideModal(); restart(); });
+    document.getElementById('close').addEventListener('click', hideModal);
+
+    // —— 计算移动端卡片尺寸（尽量大）：—
+    function computeCell(){
+      const isMobile = matchMedia('(max-width: 820px)').matches;
+      if(!isMobile){
+        document.documentElement.style.setProperty('--cell', '130px');
+        document.documentElement.style.setProperty('--f', '26px');
+        return;
+      }
+      const wrap = document.querySelector('.wrap');
+      const padLR = 10; // 移动端 wrap padding（见 @media）
+      const gap = 12;
+      const usableW = Math.max(0, window.innerWidth - padLR*2);
+      const gridWidth = usableW - 3*gap; // 四张 + 三个 gap
+      const cell = Math.floor(gridWidth / 4);
+      const finalCell = Math.max(78, Math.min(180, cell)); // 控制范围
+      document.documentElement.style.setProperty('--cell', finalCell + 'px');
+      document.documentElement.style.setProperty('--f', Math.max(14, Math.floor(finalCell*0.22)) + 'px');
+    }
+
+    // —— 文本自适应：检测溢出后细调 ——
+    function fitWord(el, minPx=10){
+      const box = el.parentElement;
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      const maxWidth = box.clientWidth - 10;
+      const maxHeight = box.clientHeight - 10;
+      if(maxWidth<=0 || maxHeight<=0) return;
+      let guard = 28;
+      while(guard-- > 0){
+        const overW = el.scrollWidth > maxWidth;
+        const overH = el.scrollHeight > maxHeight;
+        if(!overW && !overH) break;
+        size = Math.max(minPx, size * 0.92);
+        el.style.fontSize = size + 'px';
+      }
+    }
+    function fitAll(){
+      document.querySelectorAll('.word').forEach(w => {
+        w.style.fontSize = getComputedStyle(document.documentElement).getPropertyValue('--f');
+        fitWord(w);
+      });
+    }
+
+    // 英音女声优先
+    let preferredVoice = null;
+    function pickBritishFemale(){
+      const synth = window.speechSynthesis;
+      if(!synth) return null;
+      const voices = synth.getVoices() || [];
+      const femGB = ['Google UK English Female','Microsoft Sonia','Microsoft Libby','Microsoft Hazel','Serena','Sophie','Kate','Martha','Victoria','Siri Voice 3','Siri Voice 4'];
+      const femUSfallback = ['Samantha','Allison','Karen'];
+      const isGB = v => /en-GB|British|UK/i.test((v.name||'') + ' ' + (v.lang||''));
+      const isEN = v => /^en(-|_)/i.test(v.lang||'');
+      let v = voices.find(v => isGB(v) && femGB.some(n => (v.name||'').toLowerCase().includes(n.toLowerCase())));
+      if(!v) v = voices.find(v => isGB(v) && !/(daniel|george|arthur|oliver)/i.test(v.name||''));
+      if(!v) v = voices.find(v => isEN(v) && femUSfallback.some(n => (v.name||'').toLowerCase().includes(n.toLowerCase())));
+      if(!v) v = voices.find(v => isEN(v)) || voices[0] || null;
+      return v || null;
+    }
+    function speakEn(text){
+      const synth = window.speechSynthesis;
+      if(!synth || !text) return;
+      if(!preferredVoice) preferredVoice = pickBritishFemale();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = (preferredVoice && preferredVoice.lang) || 'en-GB';
+      if(preferredVoice) u.voice = preferredVoice;
+      u.rate = 0.96; u.pitch = 1.05;
+      synth.cancel(); synth.speak(u);
+    }
+    if(window.speechSynthesis){
+      window.speechSynthesis.onvoiceschanged = ()=>{ preferredVoice = pickBritishFemale(); };
+      window.speechSynthesis.getVoices();
+    }
+
+    function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+    function formatTime(ms){ const s=Math.floor(ms/1000); const m=Math.floor(s/60), r=s%60; return String(m).padStart(2,'0')+":"+String(r).padStart(2,'0'); }
+    function startTimer(){ state.startAt=Date.now(); stopTimer(); state.timerId=setInterval(()=>{ $time.textContent=formatTime(Date.now()-state.startAt); },250); }
+    function stopTimer(){ if(state.timerId) clearInterval(state.timerId); state.timerId=0; }
+
+    function choosePairs(){ return BANK; }
+
+    function buildDeck(pairs){
+      const deck=[];
+      for(let i=0;i<pairs.length;i++){
+        const p = pairs[i]; const key=String(p.id);
+        deck.push({ id:`${i}-zh`, key, lang:'zh', text:p.zh });
+        deck.push({ id:`${i}-en`, key, lang:'en', text:p.en });
+      }
+      return shuffle(deck);
+    }
+
+    function renderVocab(pairs){
+      $vlist.innerHTML='';
+      for(const p of pairs){
+        const div = document.createElement('div'); div.className = 'pill';
+        const s1 = document.createElement('strong'); s1.textContent = p.zh;
+        const arrow = document.createElement('span'); arrow.style.opacity = '.6'; arrow.textContent = '⇄';
+        const s2 = document.createElement('strong'); s2.textContent = p.en;
+        div.appendChild(s1); div.appendChild(arrow); div.appendChild(s2);
+        $vlist.appendChild(div);
+      }
+    }
+
+    function renderGrid(){
+      $grid.innerHTML='';
+      for(const card of state.deck){
+        const slot = document.createElement('div'); slot.className = 'slot';
+
+        const cardEl = document.createElement('div'); cardEl.className = 'card';
+        cardEl.dataset.id = card.id; cardEl.dataset.key = card.key; cardEl.dataset.lang = card.lang;
+
+        const btn = document.createElement('button'); btn.setAttribute('aria-label','card');
+        const inner = document.createElement('div'); inner.className = 'inner';
+
+        const front = document.createElement('div'); front.className = 'face front';
+
+        const back = document.createElement('div'); back.className = 'face back';
+        const word = document.createElement('div'); word.className = 'word'; word.textContent = card.text;
+        back.appendChild(word);
+
+        inner.appendChild(front); inner.appendChild(back);
+        btn.appendChild(inner); cardEl.appendChild(btn);
+        slot.appendChild(cardEl); $grid.appendChild(slot);
+
+        cardEl.addEventListener('click', onFlip);
+      }
+      fitAll();
+    }
+
+    function onFlip(e){
+      if(state.lock) return;
+      const card = e.currentTarget;
+      if(card.classList.contains('matched') || card.classList.contains('flipped')) return;
+      card.classList.add('flipped');
+
+      if(card.dataset.lang === 'en'){
+        const text = card.querySelector('.word')?.textContent || '';
+        speakEn(text);
+      }
+
+      if(!state.first){ state.first = card; return; }
+      state.second = card; state.lock = true; state.moves++; $moves.textContent = state.moves;
+
+      const a = state.first, b = state.second;
+      const isMatch = a.dataset.key === b.dataset.key && a.dataset.lang !== b.dataset.lang;
+
+      if(isMatch){
+        setTimeout(()=>{
+          a.classList.add('matched','pop','sparkle'); b.classList.add('matched','pop','sparkle');
+          state.first=null; state.second=null; state.lock=false;
+          state.matchedPairs++; $pairs.textContent = state.matchedPairs + '/' + TOTAL_PAIRS;
+          checkWin();
+        }, 200);
+      }else{
+        setTimeout(()=>{
+          a.classList.remove('flipped');
+          b.classList.remove('flipped'); b.classList.add('wrong');
+          setTimeout(()=> b.classList.remove('wrong'), 240);
+          state.first=null; state.second=null; state.lock=false;
+        }, 740);
+      }
+    }
+
+    function checkWin(){
+      if(state.matchedPairs === TOTAL_PAIRS){
+        stopTimer();
+        document.getElementById('m_moves').textContent = state.moves;
+        document.getElementById('m_time').textContent = $time.textContent;
+        showModal();
+      }
+    }
+
+    function showModal(){ document.getElementById('modal').classList.add('show'); }
+    function hideModal(){ document.getElementById('modal').classList.remove('show'); }
+
+    function restart(){
+      computeCell(); // 优先在移动端放大棋盘
+      const pairs = choosePairs();
+      state.deck = buildDeck(pairs);
+      state.first = null; state.second = null; state.lock = false; state.moves = 0; state.matchedPairs = 0;
+      $moves.textContent = '0'; $pairs.textContent = '0/' + TOTAL_PAIRS; $time.textContent = '00:00';
+      renderVocab(pairs); renderGrid(); startTimer();
+      setTimeout(()=> window.scrollTo(0,0), 0);
+    }
+
+    window.addEventListener('resize', ()=>{ computeCell(); fitAll(); });
+    window.addEventListener('orientationchange', ()=>{ setTimeout(()=>{ computeCell(); fitAll(); }, 200); });
+
+    window.addEventListener('DOMContentLoaded', restart);
+  </script>
+</body>
+</html>
